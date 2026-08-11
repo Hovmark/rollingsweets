@@ -79,7 +79,7 @@ class _HomePageState extends State<HomePage> {
         alignment: AlignmentDirectional.bottomCenter,
         child: Padding(
           padding: EdgeInsets.only(bottom: 20.0),
-          child: Icon(
+          child: FaIcon(
             FontAwesomeIcons.instagram,
             color: Colors.white,
             size: 50,
