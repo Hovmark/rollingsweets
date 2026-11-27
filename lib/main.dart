@@ -3,7 +3,9 @@ import 'package:rollingsweets/contact_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:rollingsweets/news.dart';
 import 'package:rollingsweets/products.dart';
+import 'package:rollingsweets/sections/fudge_games.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const Color maincolor = Color.fromRGBO(204, 182, 163, 1);
@@ -45,13 +47,15 @@ class _HomePageState extends State<HomePage> {
   static const double sectionHeight = 600;
   int currentSectionIndex = 0;
 
-  // Keyed by menu index (0: Hem, 1: Produkter, 2: Vagnen, 4: Kontakt). Using
-  // keys instead of hardcoded pixel offsets keeps this correct regardless of
-  // content above a section changing height (e.g. the poster banner).
+  // Keyed by menu index (0: Hem, 1: Produkter, 2: Vagnen, 3: I Media,
+  // 4: Kontakt). Using keys instead of hardcoded pixel offsets keeps this
+  // correct regardless of content above a section changing height (e.g. the
+  // poster banner).
   final Map<int, GlobalKey> _sectionKeys = {
     0: GlobalKey(),
     1: GlobalKey(),
     2: GlobalKey(),
+    3: GlobalKey(),
     4: GlobalKey(),
   };
 
@@ -125,6 +129,7 @@ class _HomePageState extends State<HomePage> {
                         _menuButton('Produkter', 1),
                         _menuButton('Vagnen', 2),
                         _externalMenuButton('Spel', spelUrl),
+                        _menuButton('I Media', 3),
                         _menuButton('Kontakt', 4),
                       ],
                     )
@@ -187,6 +192,13 @@ class _HomePageState extends State<HomePage> {
               },
             ),
             ListTile(
+              title: const Text('I Media'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _scrollToSection(3);
+              },
+            ),
+            ListTile(
               title: const Text('Kontakt'),
               onTap: () {
                 Navigator.of(context).pop();
@@ -241,14 +253,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                       const SizedBox(height: 200),
-                      GestureDetector(
-                        onTap: () => _launchInBrowser(spelUrl),
-                        child: Image.asset(
-                          'assets/images/fudgespelen_poster.png',
-                          width: double.infinity,
-                          fit: BoxFit.fitWidth,
-                        ),
-                      ),
+                      const FudgeGamesSection(),
                       const SizedBox(height: 200),
                       _section(
                         key: _sectionKeys[1],
@@ -387,6 +392,59 @@ class _HomePageState extends State<HomePage> {
                                           ),
                                         ],
                                       ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 300),
+                      _section(
+                        key: _sectionKeys[3],
+                        color: maincolor,
+                        child: Padding(
+                          padding: const EdgeInsets.all(32.0),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              bool isMobile = constraints.maxWidth < 700;
+                              return Column(
+                                children: [
+                                  const SizedBox(height: 50),
+                                  Text(
+                                    'I MEDIA',
+                                    style: GoogleFonts.titilliumWeb(
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w300,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 20),
+                                  const SizedBox(
+                                    width: 50,
+                                    child: Divider(),
+                                  ),
+                                  const SizedBox(height: 30),
+                                  if (!isMobile)
+                                    Wrap(
+                                      spacing: 24,
+                                      runSpacing: 24,
+                                      alignment: WrapAlignment.center,
+                                      children: newsCards,
+                                    )
+                                  else
+                                    SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: Row(
+                                        children: newsCards
+                                            .map((c) => Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          right: 16),
+                                                  child: c,
+                                                ))
+                                            .toList(),
+                                      ),
+                                    ),
+                                ],
                               );
                             },
                           ),
@@ -713,6 +771,125 @@ class ProductWidget extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class NewsCardWidget extends StatelessWidget {
+  const NewsCardWidget({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.imagePath,
+    required this.sourceName,
+    required this.url,
+  });
+
+  final String title;
+  final String description;
+  final String imagePath;
+  final String sourceName;
+  final String url;
+
+  Future<void> _open() async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.platformDefault)) {
+      throw Exception('Could not launch $uri');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _open,
+      child: Container(
+        width: 280,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Image.asset(
+                imagePath,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: secondaryColor,
+                  child: const Center(
+                    child: Icon(Icons.newspaper, color: Colors.white, size: 40),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    sourceName.toUpperCase(),
+                    style: GoogleFonts.titilliumWeb(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: secondaryColor,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.titilliumWeb(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.titilliumWeb(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w300,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Läs mer',
+                        style: GoogleFonts.titilliumWeb(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_forward, size: 14),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
