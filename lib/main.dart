@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 const Color maincolor = Color.fromRGBO(204, 182, 163, 1);
 const Color secondaryColor = Color.fromARGB(255, 173, 143, 116);
+final Uri spelUrl = Uri.parse('https://spela.rollingsweets.se');
 void main() {
   runApp(const MyApp());
 }
@@ -44,14 +45,26 @@ class _HomePageState extends State<HomePage> {
   static const double sectionHeight = 600;
   int currentSectionIndex = 0;
 
+  // Keyed by menu index (0: Hem, 1: Produkter, 2: Vagnen, 4: Kontakt). Using
+  // keys instead of hardcoded pixel offsets keeps this correct regardless of
+  // content above a section changing height (e.g. the poster banner).
+  final Map<int, GlobalKey> _sectionKeys = {
+    0: GlobalKey(),
+    1: GlobalKey(),
+    2: GlobalKey(),
+    4: GlobalKey(),
+  };
+
   void _scrollToSection(int index) {
     setState(() => currentSectionIndex = index);
-    final extraHeight = index == 4 ? 0 : index * 300;
-    scrollController.animateTo(
-      index * sectionHeight + extraHeight,
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
-    );
+    final context = _sectionKeys[index]?.currentContext;
+    if (context != null) {
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    }
   }
 
   @override
@@ -111,6 +124,7 @@ class _HomePageState extends State<HomePage> {
                         _menuButton('Hem', 0),
                         _menuButton('Produkter', 1),
                         _menuButton('Vagnen', 2),
+                        _externalMenuButton('Spel', spelUrl),
                         _menuButton('Kontakt', 4),
                       ],
                     )
@@ -159,6 +173,20 @@ class _HomePageState extends State<HomePage> {
               },
             ),
             ListTile(
+              title: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Spel'),
+                  SizedBox(width: 6),
+                  Icon(Icons.open_in_new, size: 14),
+                ],
+              ),
+              onTap: () {
+                Navigator.of(context).pop();
+                _launchInBrowser(spelUrl);
+              },
+            ),
+            ListTile(
               title: const Text('Kontakt'),
               onTap: () {
                 Navigator.of(context).pop();
@@ -187,6 +215,7 @@ class _HomePageState extends State<HomePage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _section(
+                        key: _sectionKeys[0],
                         color: maincolor,
                         child: SizedBox.expand(
                           child: Stack(
@@ -211,8 +240,18 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 300),
+                      const SizedBox(height: 200),
+                      GestureDetector(
+                        onTap: () => _launchInBrowser(spelUrl),
+                        child: Image.asset(
+                          'assets/images/fudgespelen_poster.png',
+                          width: double.infinity,
+                          fit: BoxFit.fitWidth,
+                        ),
+                      ),
+                      const SizedBox(height: 200),
                       _section(
+                        key: _sectionKeys[1],
                         color: maincolor,
                         child: Padding(
                           padding: const EdgeInsets.all(32.0),
@@ -259,8 +298,9 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 300),
+                      const SizedBox(height: 200),
                       _section(
+                        key: _sectionKeys[2],
                         color: maincolor,
                         child: Center(
                           child: LayoutBuilder(
@@ -353,6 +393,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                       _section(
+                        key: _sectionKeys[4],
                         height: 750,
                         color: Colors.transparent,
                         child: Center(
@@ -559,11 +600,36 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _externalMenuButton(String title, Uri url) {
+    return TextButton(
+      onPressed: () => _launchInBrowser(url),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title.toUpperCase(),
+              style: GoogleFonts.titilliumWeb(
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.open_in_new, size: 14, color: Colors.white),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _section(
-      {required Color? color,
+      {Key? key,
+      required Color? color,
       required Widget child,
       double height = sectionHeight}) {
     return Container(
+      key: key,
       height: height,
       width: double.infinity,
       color: color,
